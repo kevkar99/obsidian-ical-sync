@@ -4,12 +4,13 @@ import EventKit
 import Foundation
 
 let usage = """
-    Usage: obsidian-ical-sync [--config <path>] [--dry-run] [--verbose] [--watch]
+    Usage: obsidian-ical-sync [--config <path>] [--dry-run] [--verbose] [--watch [--debounce <s>]]
 
       --config <path>  config file (default: \(Config.defaultPath))
       --dry-run        print planned changes without writing to the calendar
       --verbose        print per-note detail
       --watch          sync now, then again whenever notes in the source folders change
+      --debounce <s>   with --watch: seconds to wait after the last change (default: 5)
     """
 
 func fail(_ message: String, code: Int32 = 1) -> Never {
@@ -21,6 +22,7 @@ func fail(_ message: String, code: Int32 = 1) -> Never {
 
 var configPath = Config.defaultPath
 var dryRun = false, verbose = false, watch = false
+var debounce = 5.0
 var args = CommandLine.arguments.dropFirst()
 while let arg = args.popFirst() {
     switch arg {
@@ -30,6 +32,11 @@ while let arg = args.popFirst() {
     case "--dry-run": dryRun = true
     case "--verbose", "-v": verbose = true
     case "--watch": watch = true
+    case "--debounce":
+        guard let value = args.popFirst().flatMap(Double.init), value > 0, value.isFinite else {
+            fail("--debounce needs a number of seconds greater than 0.\n\n\(usage)", code: 2)
+        }
+        debounce = value
     case "--help", "-h": print(usage); exit(0)
     default: fail("Unknown option '\(arg)'.\n\n\(usage)", code: 2)
     }
@@ -134,7 +141,7 @@ func syncOnce(log: @escaping (String) -> Void) -> Bool {
 }
 
 if watch {
-    Watcher(configPath: configPath, sync: syncOnce).run()
+    Watcher(configPath: configPath, debounce: debounce, sync: syncOnce).run()
 } else {
     let ok = syncOnce { line in
         if line.hasPrefix("error:") || line.hasPrefix("warning:") {

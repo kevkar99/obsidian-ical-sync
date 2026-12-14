@@ -33,6 +33,7 @@ swift build -c release # what scripts/install.sh uses
   tool recognises its events; changing it duplicates everyone's events.
 - Only save an event when a mapped field differs (`EventFields ==`), so edits to note bodies
   cause no calendar writes.
-- `--watch` deliberately re-runs a full sync, debounced 5 s, on any relevant change. It only
-  watches source folders and the config file. Don't add per-note incremental logic.
+- `--watch` deliberately re-runs a full sync, debounced (5 s by default, `--debounce`), on any
+  relevant change. It only watches source folders and the config file. Don't add per-note
+  incremental logic.
 - Update README.md, including Caveats, when behaviour changes.

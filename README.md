@@ -11,9 +11,10 @@ date property gets an event in a calendar of your choice (iCloud, Google, On My 
 account in Calendar.app), and the event stays in step with the note. When the note changes,
 loses its date or is deleted, the event is updated or removed.
 
-![Synced deadlines in a calendar week view, with one event's details open](docs/screenshot.png)
+![Adding a deadline to a note and moving it to Interview on an Obsidian board; the calendar event appears and updates](docs/demo.gif)
 
-*Illustration with sample notes. Hand-made events such as "Team lunch" are never touched.*
+*Giving "Company 5" a deadline creates its event; moving the card to Interview changes the title
+from 📝 to 💬. Recorded with sample notes and `--watch --debounce 1`.*
 
 A note called `Job Interview.md`:
 
@@ -146,6 +147,7 @@ obsidian-ical-sync              # one sync; prints "created N, updated N, remove
 obsidian-ical-sync --dry-run    # show what would change, write nothing
 obsidian-ical-sync --verbose    # also explain why notes were skipped
 obsidian-ical-sync --watch      # what the background agent runs
+obsidian-ical-sync --watch --debounce 1   # react 1 s after the last change instead of 5
 ```
 
 The tool exits with a non-zero status, and a message, if calendar access, the calendar or the
@@ -158,9 +160,12 @@ The agent runs `--watch`, which:
 
 1. syncs everything on start
 2. watches only the configured source folders and the config file. Five seconds after the
-   last change, it syncs again. Changes elsewhere in the vault, including `.obsidian`, are
-   ignored.
+   last change (`--debounce <seconds>` to change it), it syncs again. Changes elsewhere in the
+   vault, including `.obsidian`, are ignored.
 3. syncs again after the Mac wakes from sleep
+
+The wait lets you finish typing before the calendar is updated. A shorter one feels instant,
+but the event may be rewritten several times while you edit a property.
 
 The config is re-read on every sync, so edits take effect within seconds. If the config becomes
 invalid, the error is logged and the watcher keeps running until you fix it.
@@ -209,7 +214,7 @@ Choices and trade-offs:
   1 year back and 3 years ahead, and skips notes outside that window. Otherwise it couldn't find
   their events again, and would create a duplicate on every run.
 - **The watcher re-runs a full sync.** Instead of working out which notes changed, any change in
-  a source folder triggers a full sync 5 seconds later. Reading a few hundred small files takes
+  a source folder triggers a full sync 5 seconds later (configurable). Reading a few hundred small files takes
   milliseconds, and this handles renames, moves and dropped file events with no special cases.
 - **Testable core.** All logic lives in the `ICalSyncCore` library, behind an `EventStore`
   protocol. The tests run against a fake store, without EventKit or calendar access. The

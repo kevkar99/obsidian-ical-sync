@@ -3,18 +3,20 @@ import ICalSyncCore
 import CoreServices
 import Foundation
 
-/// `--watch`: sync on start, then a full sync 5 s after the last change to a note in a source
-/// folder or to the config file, and after the Mac wakes. A sync only writes events whose
-/// mapped fields changed, so edits to note bodies cause no calendar writes.
+/// `--watch`: sync on start, then a full sync `debounce` seconds (default 5) after the last change
+/// to a note in a source folder or to the config file, and after the Mac wakes. A sync only writes
+/// events whose mapped fields changed, so edits to note bodies cause no calendar writes.
 final class Watcher {
     private let configFile: String
+    private let debounce: TimeInterval
     private let sync: (@escaping (String) -> Void) -> Bool
     private var stream: FSEventStreamRef?
     private var folders: [String] = []  // resolved source folders being watched
     private var pending: DispatchWorkItem?
 
-    init(configPath: String, sync: @escaping (@escaping (String) -> Void) -> Bool) {
+    init(configPath: String, debounce: TimeInterval, sync: @escaping (@escaping (String) -> Void) -> Bool) {
         configFile = URL(fileURLWithPath: configPath).resolvingSymlinksInPath().path
+        self.debounce = debounce
         self.sync = sync
     }
 
@@ -39,7 +41,7 @@ final class Watcher {
         pending?.cancel()
         let work = DispatchWorkItem { [weak self] in self?.syncNow() }
         pending = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 5, execute: work)
+        DispatchQueue.main.asyncAfter(deadline: .now() + debounce, execute: work)
     }
 
     private func syncNow() {
@@ -72,7 +74,7 @@ final class Watcher {
             }
         }
         stream = FSEventStreamCreate(nil, callback, &context, paths as CFArray,
-                                     FSEventStreamEventId(kFSEventStreamEventIdSinceNow), 1.0,
+                                     FSEventStreamEventId(kFSEventStreamEventIdSinceNow), min(1.0, debounce / 2),
                                      FSEventStreamCreateFlags(kFSEventStreamCreateFlagFileEvents
                                                               | kFSEventStreamCreateFlagUseCFTypes))
         guard let stream else { log("error: could not watch \(paths)"); return }
