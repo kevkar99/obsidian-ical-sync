@@ -1,6 +1,10 @@
 # obsidian-ical-sync
 
 [![CI](https://github.com/kevkar99/obsidian-ical-sync/actions/workflows/ci.yml/badge.svg)](https://github.com/kevkar99/obsidian-ical-sync/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/tag/kevkar99/obsidian-ical-sync?label=release)](https://github.com/kevkar99/obsidian-ical-sync/tags)
+[![Platform: macOS 14+](https://img.shields.io/badge/platform-macOS%2014%2B-lightgrey)](#requirements)
+[![Swift 5.10+](https://img.shields.io/badge/Swift-5.10%2B-orange)](https://swift.org)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 Mirrors dated Obsidian notes into Apple Calendar. Each note in the configured folders that has a
 date property gets an event in a calendar of your choice (iCloud, Google, On My Mac or any other
