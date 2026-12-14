@@ -1,0 +1,20 @@
+{
+  "vault": "~/path/to/your/vault",
+  "sources": [
+    {
+      "folder": "folder/to/sync",
+      "calendar": "Your Calendar",
+      "dateKey": "deadline",
+      "titleTemplate": "{icon} {name}"
+    }
+  ],
+  "statusIcons": {
+    "Draft": "📝",
+    "Applied": "📨",
+    "Interview": "💬",
+    "Offer": "🎉"
+  },
+  "hiddenStatuses": ["Rejected", "Withdrawn"],
+  "silentStatuses": ["Applied"],
+  "alertDaysBefore": [7, 1]
+}
