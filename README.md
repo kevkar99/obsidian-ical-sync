@@ -1,5 +1,7 @@
 # obsidian-ical-sync
 
+[![CI](https://github.com/kevkar99/obsidian-ical-sync/actions/workflows/ci.yml/badge.svg)](https://github.com/kevkar99/obsidian-ical-sync/actions/workflows/ci.yml)
+
 Mirrors dated Obsidian notes into Apple Calendar. Each note in the configured folders that has a
 date property gets an event in a calendar of your choice (iCloud, Google, On My Mac or any other
 account in Calendar.app), and the event stays in step with the note. When the note changes,
@@ -174,6 +176,44 @@ To sync on demand, restart the agent. It syncs immediately on start.
 This restarts the agent instead of running the binary directly, so calendar access only needs
 to be granted to obsidian-ical-sync itself. If you run `obsidian-ical-sync` from Terminal or a
 script, macOS asks for access on behalf of that app (Terminal, Shortcuts) instead.
+
+## Design
+
+**The vault is the source of truth; the calendar is a view of it.** Every sync does the same
+four steps:
+
+1. Read the frontmatter of every note in the source folders.
+2. Turn each note into the event it *should* have: title, dates, notes, URL and alerts.
+3. Fetch the calendar's events that carry an `obsidian-sync:` line, and match them to notes by
+   path.
+4. Create, update or remove only where the two differ.
+
+Choices and trade-offs:
+
+- **No state file.** The `obsidian-sync: <note path>` line in each event's notes is the only
+  record of which events belong to the tool. There's no database to get out of step, and
+  deleting the calendar or the tool loses nothing that can't be rebuilt. The cost: a renamed
+  note looks like a deleted note plus a new one, so it gets a new event.
+- **Idempotent.** An event is saved only when a mapped field differs, so running the sync twice
+  writes nothing the second time, and editing a note's body never touches the calendar. The
+  comparison ignores what EventKit normalises on its own: all-day end times, alarm order and
+  sub-second dates.
+- **Diff per calendar, not per source.** Sources that share a calendar are compared together,
+  so one source never removes another's events. Duplicate events for the same note, for example
+  after a crash, are cleaned up.
+- **A fixed query window.** EventKit searches at most four years at a time, so the tool looks
+  1 year back and 3 years ahead, and skips notes outside that window. Otherwise it couldn't find
+  their events again, and would create a duplicate on every run.
+- **The watcher re-runs a full sync.** Instead of working out which notes changed, any change in
+  a source folder triggers a full sync 5 seconds later. Reading a few hundred small files takes
+  milliseconds, and this handles renames, moves and dropped file events with no special cases.
+- **Testable core.** All logic lives in the `ICalSyncCore` library, behind an `EventStore`
+  protocol. The tests run against a fake store, without EventKit or calendar access. The
+  executable only adds the EventKit store, the command-line interface and the watcher.
+- **Permissions under launchd.** A command-line tool has no app bundle, so an `Info.plist` with a
+  bundle id and usage description is embedded in the binary. This lets the calendar permission
+  prompt appear when the tool runs as a background agent. The hotkey restarts that agent instead
+  of running a second copy, so only one process ever needs calendar access.
 
 ## Caveats
 
