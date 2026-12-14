@@ -43,7 +43,8 @@ iPhone and iPad if the vault is synced there (iCloud or Obsidian Sync) under the
 ## Requirements
 
 - macOS 14 or later
-- Swift 5.10 or later (Xcode or the Command Line Tools)
+- Swift 5.10 or later, from Xcode or the Command Line Tools. If `swift --version` fails,
+  install the tools with `xcode-select --install`.
 - A calendar for the events, created in Calendar.app beforehand
 - An Obsidian vault anywhere on the Mac. It doesn't have to be in iCloud: only the
   "Open note" link on other devices depends on how the vault is synced.
@@ -66,6 +67,18 @@ from the example, and stops. Edit the config (see [Config](#config)), then run
 - installs a launchd agent that runs `obsidian-ical-sync --watch` at login and keeps it running,
   logging to `~/Library/Logs/obsidian-ical-sync.log`
 - starts the agent. macOS then asks once for calendar access for *obsidian-ical-sync*.
+
+To check that it works, look at the log:
+
+```bash
+tail ~/Library/Logs/obsidian-ical-sync.log
+```
+
+It should end with a line per calendar, such as `Applications: created 4, updated 0, removed 0`.
+Config and calendar errors show up here too.
+
+If you missed or denied the calendar prompt, turn on *obsidian-ical-sync* in System Settings →
+Privacy & Security → Calendars, then run `./scripts/install.sh` again.
 
 Re-run the script after pulling changes: it rebuilds and restarts the agent. After a rebuild,
 macOS may ask for calendar access again. Config changes don't need a re-run: they are picked up
@@ -141,6 +154,15 @@ ending at the deadline. A date that doesn't exist, such as `2026-02-30`, is skip
 warning naming the note.
 
 ## Usage
+
+The binary is in `~/.local/bin`, which is not on the `PATH` by default on macOS. Either call it
+as `~/.local/bin/obsidian-ical-sync`, or add the folder to your `PATH` (zsh, the default shell):
+
+```bash
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
+```
+
+Then open a new terminal window.
 
 ```bash
 obsidian-ical-sync              # one sync; prints "created N, updated N, removed N" per calendar
